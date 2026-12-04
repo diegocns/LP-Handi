@@ -385,6 +385,13 @@ h1,h2,h3,.lead,.closing-line{text-wrap:balance}
   .rv{opacity:1;transform:none}
 }
 </style>
+<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','2244085423658137');
+fbq('track','PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2244085423658137&ev=PageView&noscript=1"></noscript>
 </head>
 <body>
 
@@ -680,7 +687,7 @@ h1,h2,h3,.lead,.closing-line{text-wrap:balance}
 
 <script>
 /* ===== CONFIG (preencher na fase de integração) ===== */
-window.HANDI_FORM_ENDPOINT = "";   // TODO: webhook do fluxo que envia o lead ao CRM da Handi. Vazio = modo protótipo (nada é enviado).
+window.HANDI_FORM_ENDPOINT = "https://nutri-n8n-blueocean.hrkyv4.easypanel.host/webhook/handi-lp-leads";   // webhook n8n: planilha de backup + CRM Handi
 
 /* ===== utilidades ===== */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -691,9 +698,22 @@ const brl=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#yr').textContent=new Date().getFullYear();
 
+/* ===== origem do visitante (UTMs guardadas para não se perderem num recarregamento) ===== */
+const UTM_KEYS=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','ad_name','adset_name','campaign_name','placement'];
+const origem=(function(){
+  const q=new URLSearchParams(location.search), now={};
+  UTM_KEYS.forEach(k=>{ if(q.get(k)) now[k]=q.get(k); });
+  try{
+    if(Object.keys(now).length){ now.fbclid_ts=Date.now(); localStorage.setItem('handi_origem',JSON.stringify(now)); return now; }
+    const s=JSON.parse(localStorage.getItem('handi_origem')||'{}');
+    return (Date.now()-(s.fbclid_ts||0)<7*864e5)?s:{};
+  }catch(e){ return now; }
+})();
+const cookie=n=>(document.cookie.match('(?:^|; )'+n+'=([^;]*)')||[])[1]||'';
+
 /* ===== rastreamento (Pixel/GTM) ===== */
-function track(name,params){
-  try{ if(window.fbq){ name==='Lead'?fbq('track','Lead',params||{}):fbq('trackCustom',name,params||{}); } }catch(e){}
+function track(name,params,eventID){
+  try{ if(window.fbq){ name==='Lead'?fbq('track','Lead',params||{},eventID?{eventID}:{}):fbq('trackCustom',name,params||{}); } }catch(e){}
   try{ (window.dataLayer=window.dataLayer||[]).push({event:name,...(params||{})}); }catch(e){}
 }
 
@@ -777,16 +797,21 @@ form.addEventListener('submit',async e=>{
   if(!validContact()) return;
   track('FormStep',{step:cur+1,field:stepsEl[cur].dataset.name,cta_origin:ctaOrigin});
   if(ty==='text'){ showStep(cur+1); return; }
-  const q=new URLSearchParams(location.search), data=Object.fromEntries(new FormData(form).entries());
+  const data=Object.fromEntries(new FormData(form).entries());
   Object.assign(data,{cta_origin:ctaOrigin,page:location.href.split('?')[0],referrer:document.referrer,ts:new Date().toISOString()});
-  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','ad_name','adset_name','campaign_name'].forEach(k=>{ if(q.get(k)) data[k]=q.get(k); });
+  const label=n=>{ const o=$('.opt[aria-checked="true"]',form.querySelector('.fstep[data-name="'+n+'"]')); return o?o.textContent.trim():data[n]; };
+  Object.assign(data,origem);
+  data.faturamento_label=label('faturamento'); data.profissionais_label=label('profissionais');
+  data.event_id='lp-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  data.fbp=cookie('_fbp');
+  data.fbc=cookie('_fbc')||(origem.fbclid?'fb.1.'+origem.fbclid_ts+'.'+origem.fbclid:'');
   bNext.disabled=true; bNext.textContent='Enviando...'; setProgress(TOTAL);
   try{
     if(window.HANDI_FORM_ENDPOINT){
       const r=await fetch(window.HANDI_FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
       if(!r.ok) throw new Error('http '+r.status);
     } else { console.info('[protótipo] lead não enviado (HANDI_FORM_ENDPOINT vazio):',data); }
-    track('Lead',{cta_origin:ctaOrigin,faturamento:data.faturamento,profissionais:data.profissionais});
+    track('Lead',{cta_origin:ctaOrigin,faturamento:data.faturamento,profissionais:data.profissionais},data.event_id);
     mbox.classList.add('sent');
   }catch(err){ alert('Não foi possível enviar agora. Tente novamente em instantes.'); console.error(err); setProgress(TOTAL-1); }
   bNext.disabled=false; bNext.textContent='Solicitar minha demonstração';
