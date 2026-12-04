@@ -631,23 +631,12 @@ fbq('track','PageView');
     <h3 id="mTitle" class="t">Veja o que a Handi pode fazer para a sua clínica</h3>
     <p class="msub">Responda em poucos passos e um especialista da Handi entra em contato para agendar a sua demonstração.</p>
     <div class="prog">
-      <div class="plabel"><span id="pStep">Etapa 1 de 4</span><b id="pPct">0%</b></div>
+      <div class="plabel"><span id="pStep">Etapa 1 de 3</span><b id="pPct">0%</b></div>
       <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pbar"><i id="pFill"></i></div>
     </div>
     <form id="lead" novalidate>
-      <input type="hidden" name="faturamento"><input type="hidden" name="profissionais">
-      <div class="fstep on" data-name="faturamento" data-type="choice">
-        <div class="q">Qual é o faturamento médio mensal da sua empresa?</div>
-        <div class="opts" role="radiogroup" aria-label="Faturamento médio mensal">
-          <button type="button" class="opt" role="radio" aria-checked="false" data-value="ate_50_mil">Até R$ 50 mil por mês</button>
-          <button type="button" class="opt" role="radio" aria-checked="false" data-value="de_50_a_100_mil">De R$ 50 mil a R$ 100 mil por mês</button>
-          <button type="button" class="opt" role="radio" aria-checked="false" data-value="de_100_a_250_mil">De R$ 100 mil a R$ 250 mil por mês</button>
-          <button type="button" class="opt" role="radio" aria-checked="false" data-value="de_250_a_500_mil">De R$ 250 mil a R$ 500 mil por mês</button>
-          <button type="button" class="opt" role="radio" aria-checked="false" data-value="de_500_mil_a_1_milhao">De R$ 500 mil a R$ 1 milhão por mês</button>
-          <button type="button" class="opt" role="radio" aria-checked="false" data-value="acima_de_1_milhao">Acima de R$ 1 milhão por mês</button>
-        </div>
-      </div>
-      <div class="fstep" data-name="profissionais" data-type="choice">
+      <input type="hidden" name="profissionais">
+      <div class="fstep on" data-name="profissionais" data-type="choice">
         <div class="q">Quantos profissionais você tem na sua clínica? <span>(sem contar a equipe administrativa)</span></div>
         <div class="opts" role="radiogroup" aria-label="Quantidade de profissionais">
           <button type="button" class="opt" role="radio" aria-checked="false" data-value="so_eu">Só eu</button>
@@ -657,14 +646,13 @@ fbq('track','PageView');
           <button type="button" class="opt" role="radio" aria-checked="false" data-value="mais_de_12">Mais de 12 profissionais</button>
         </div>
       </div>
-      <div class="fstep" data-name="segmento" data-type="text">
-        <div class="q">Qual é a área de atuação da sua clínica? <span>Ex: fisioterapia, odontologia, rede de clínicas e etc</span></div>
-        <textarea name="segmento" rows="4" placeholder="Insira sua resposta." aria-label="Área de atuação da clínica"></textarea>
-        <div class="ferr">Conte em poucas palavras a área de atuação da clínica.</div>
+      <div class="fstep" data-name="site" data-type="text">
+        <div class="q">Qual é o site ou @ do Instagram da sua clínica?</div>
+        <input name="site" placeholder="www.suaclinica.com.br ou @suaclinica" autocomplete="off" autocapitalize="none" aria-label="Site ou @ do Instagram da clínica">
+        <div class="ferr">Informe o site ou o @ do Instagram.</div>
       </div>
       <div class="fstep" data-name="contato" data-type="contact">
         <div class="q">Para finalizar, deixe seus dados de contato</div>
-        <input name="empresa" placeholder="Nome da empresa" autocomplete="organization" aria-label="Nome da empresa">
         <input name="nome" placeholder="Nome completo" autocomplete="name" aria-label="Nome completo">
         <input name="email" type="email" placeholder="Email" autocomplete="email" inputmode="email" aria-label="Email">
         <input name="whatsapp" type="tel" placeholder="Número do WhatsApp" autocomplete="tel" inputmode="tel" aria-label="Número do WhatsApp">
@@ -801,7 +789,7 @@ form.addEventListener('submit',async e=>{
   Object.assign(data,{cta_origin:ctaOrigin,page:location.href.split('?')[0],referrer:document.referrer,ts:new Date().toISOString()});
   const label=n=>{ const o=$('.opt[aria-checked="true"]',form.querySelector('.fstep[data-name="'+n+'"]')); return o?o.textContent.trim():data[n]; };
   Object.assign(data,origem);
-  data.faturamento_label=label('faturamento'); data.profissionais_label=label('profissionais');
+  data.profissionais_label=label('profissionais');
   data.event_id='lp-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   data.fbp=cookie('_fbp');
   data.fbc=cookie('_fbc')||(origem.fbclid?'fb.1.'+origem.fbclid_ts+'.'+origem.fbclid:'');
@@ -811,7 +799,7 @@ form.addEventListener('submit',async e=>{
       const r=await fetch(window.HANDI_FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
       if(!r.ok) throw new Error('http '+r.status);
     } else { console.info('[protótipo] lead não enviado (HANDI_FORM_ENDPOINT vazio):',data); }
-    track('Lead',{cta_origin:ctaOrigin,faturamento:data.faturamento,profissionais:data.profissionais},data.event_id);
+    track('Lead',{cta_origin:ctaOrigin,profissionais:data.profissionais},data.event_id);
     mbox.classList.add('sent');
   }catch(err){ alert('Não foi possível enviar agora. Tente novamente em instantes.'); console.error(err); setProgress(TOTAL-1); }
   bNext.disabled=false; bNext.textContent='Solicitar minha demonstração';
